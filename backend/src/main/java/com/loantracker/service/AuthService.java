@@ -58,7 +58,13 @@ public class AuthService {
                 user.getName(),
                 user.getEmail(),
                 user.getPhone(),
-                user.getBankDetails()
+                user.getBankDetails(),
+                user.getFirstName(),
+                user.getLastName(),
+                user.getBankName(),
+                user.getRoutingNumber(),
+                user.getAccountNumber(),
+                user.isPasswordChanged()
         );
     }
 }

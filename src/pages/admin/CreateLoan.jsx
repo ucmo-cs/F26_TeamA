@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { api, formatCurrency } from '../../api';
+import { api, containsDigit, formatCurrency, withoutDigits } from '../../api';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 export default function CreateLoan() {
   const { t } = useLanguage();
   const [form, setForm] = useState({
-    name: '',
+    firstName: '',
+    lastName: '',
     email: '',
     phone: '',
     date: '',
@@ -14,13 +15,21 @@ export default function CreateLoan() {
     rate: '',
     term_months: '60',
   });
+  const [nameError, setNameError] = useState('');
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   function handleChange(event) {
-    const next = { ...form, [event.target.name]: event.target.value };
+    const { name } = event.target;
+    let value = event.target.value;
+    if (name === 'firstName' || name === 'lastName') {
+      if (containsDigit(value)) setNameError(t('nameNoNumbers'));
+      else setNameError('');
+      value = withoutDigits(value);
+    }
+    const next = { ...form, [name]: value };
     setForm(next);
 
     const principal = Number(next.original);
@@ -47,6 +56,9 @@ export default function CreateLoan() {
         method: 'POST',
         body: JSON.stringify({
           ...form,
+          firstName: form.firstName.trim(),
+          lastName: form.lastName.trim(),
+          name: `${form.firstName.trim()} ${form.lastName.trim()}`,
           original: Number(form.original),
           rate: Number(form.rate),
           term_months: Number(form.term_months),
@@ -68,8 +80,26 @@ export default function CreateLoan() {
 
       <form onSubmit={handleSubmit} className="form-grid">
         <div>
-          <label htmlFor="name">{t('customerName')}</label>
-          <input id="name" name="name" value={form.name} onChange={handleChange} required />
+          <label htmlFor="firstName">{t('firstName')}</label>
+          <input
+            id="firstName"
+            name="firstName"
+            value={form.firstName}
+            onChange={handleChange}
+            required
+          />
+        </div>
+        <div>
+          <label htmlFor="lastName">{t('lastName')}</label>
+          <input
+            id="lastName"
+            name="lastName"
+            value={form.lastName}
+            onChange={handleChange}
+            required
+          />
+          <small className="field-hint">{t('nameLettersOnly')}</small>
+          {nameError && <p className="field-error">{nameError}</p>}
         </div>
         <div>
           <label htmlFor="email">{t('email')}</label>

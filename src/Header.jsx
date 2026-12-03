@@ -16,7 +16,9 @@ export default function Header() {
     <header className="site-header">
       <div className="brand">
         <Link to={user ? (user.role === 'admin' ? '/admin' : '/customer') : '/'}>
-          Loan Repayment <span>Tracker</span>
+          <img className="brand-mark" src="/logo.svg" alt="" />
+          <span className="brand-word">Owe</span>
+          <span className="brand-word accent">Less</span>
         </Link>
       </div>
 

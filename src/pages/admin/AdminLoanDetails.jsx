@@ -92,7 +92,7 @@ export default function AdminLoanDetails() {
             <li key={p.id}>
               <span>{formatDate(p.payment_date)}</span>
               <strong>{formatCurrency(p.amount)}</strong>
-              <em>{p.method}</em>
+              <em>{p.method === 'pay_now' ? t('payNow') : p.method}</em>
             </li>
           ))}
         </ul>

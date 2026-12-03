@@ -24,6 +24,12 @@ public class User {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "first_name")
+    private String firstName = "";
+
+    @Column(name = "last_name")
+    private String lastName = "";
+
     @Column(nullable = false)
     private String email;
 
@@ -31,6 +37,19 @@ public class User {
 
     @Column(name = "bank_details")
     private String bankDetails = "Not provided";
+
+    @Column(name = "bank_name")
+    private String bankName = "";
+
+    @Column(name = "routing_number")
+    private String routingNumber = "";
+
+    @Column(name = "account_number")
+    private String accountNumber = "";
+
+    /** False until the customer replaces the password issued with their account. */
+    @Column(name = "password_changed")
+    private Boolean passwordChanged = false;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -47,6 +66,18 @@ public class User {
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 
+    public String getFirstName() { return firstName == null ? "" : firstName; }
+    public void setFirstName(String firstName) { this.firstName = firstName; }
+
+    public String getLastName() { return lastName == null ? "" : lastName; }
+    public void setLastName(String lastName) { this.lastName = lastName; }
+
+    public void setFullName(String firstName, String lastName) {
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.name = firstName + " " + lastName;
+    }
+
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
 
@@ -55,4 +86,16 @@ public class User {
 
     public String getBankDetails() { return bankDetails; }
     public void setBankDetails(String bankDetails) { this.bankDetails = bankDetails; }
+
+    public String getBankName() { return bankName == null ? "" : bankName; }
+    public void setBankName(String bankName) { this.bankName = bankName; }
+
+    public String getRoutingNumber() { return routingNumber == null ? "" : routingNumber; }
+    public void setRoutingNumber(String routingNumber) { this.routingNumber = routingNumber; }
+
+    public String getAccountNumber() { return accountNumber == null ? "" : accountNumber; }
+    public void setAccountNumber(String accountNumber) { this.accountNumber = accountNumber; }
+
+    public boolean isPasswordChanged() { return Boolean.TRUE.equals(passwordChanged); }
+    public void setPasswordChanged(boolean passwordChanged) { this.passwordChanged = passwordChanged; }
 }

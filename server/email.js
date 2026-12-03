@@ -20,7 +20,7 @@ export function sendEmail({ to, subject, body }) {
 export function paymentScheduledEmail(user, loan, schedule) {
   return sendEmail({
     to: user.email,
-    subject: 'Payment schedule confirmed — Loan Repayment Tracker',
+    subject: 'Payment schedule confirmed — OweLess',
     body: [
       `Hi ${user.name},`,
       '',
@@ -30,7 +30,7 @@ export function paymentScheduledEmail(user, loan, schedule) {
       `Next payment: ${formatDisplayDate(schedule.next_payment_date)}`,
       `Remaining balance: ${formatCurrency(loan.balance)}`,
       '',
-      'Thank you for using Loan Repayment Tracker.',
+      'Thank you for using OweLess.',
     ].join('\n'),
   });
 }
@@ -38,7 +38,7 @@ export function paymentScheduledEmail(user, loan, schedule) {
 export function paymentReceivedEmail(user, loan, amount, date) {
   return sendEmail({
     to: user.email,
-    subject: 'Payment received — Loan Repayment Tracker',
+    subject: 'Payment received — OweLess',
     body: [
       `Hi ${user.name},`,
       '',
@@ -53,7 +53,7 @@ export function paymentReceivedEmail(user, loan, amount, date) {
 export function loanCreatedEmail(user, loan) {
   return sendEmail({
     to: user.email,
-    subject: 'New loan account opened — Loan Repayment Tracker',
+    subject: 'New loan account opened — OweLess',
     body: [
       `Hi ${user.name},`,
       '',
@@ -71,7 +71,7 @@ export function loanCreatedEmail(user, loan) {
 export function profileUpdatedEmail(user) {
   return sendEmail({
     to: user.email,
-    subject: 'Profile updated — Loan Repayment Tracker',
+    subject: 'Profile updated — OweLess',
     body: [
       `Hi ${user.name},`,
       '',

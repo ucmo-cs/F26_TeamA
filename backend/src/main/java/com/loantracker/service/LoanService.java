@@ -4,10 +4,13 @@ import com.loantracker.dto.ApiDtos.*;
 import com.loantracker.model.*;
 import com.loantracker.repository.EmailLogRepository;
 import com.loantracker.repository.LoanRepository;
+import com.loantracker.repository.PaymentRepository;
 import com.loantracker.repository.PaymentScheduleRepository;
 import com.loantracker.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,6 +22,7 @@ public class LoanService {
     private final LoanRepository loanRepository;
     private final UserRepository userRepository;
     private final PaymentScheduleRepository scheduleRepository;
+    private final PaymentRepository paymentRepository;
     private final EmailLogRepository emailLogRepository;
     private final LoanMapper loanMapper;
     private final LoanCalculator calculator;
@@ -28,6 +32,7 @@ public class LoanService {
             LoanRepository loanRepository,
             UserRepository userRepository,
             PaymentScheduleRepository scheduleRepository,
+            PaymentRepository paymentRepository,
             EmailLogRepository emailLogRepository,
             LoanMapper loanMapper,
             LoanCalculator calculator,
@@ -36,6 +41,7 @@ public class LoanService {
         this.loanRepository = loanRepository;
         this.userRepository = userRepository;
         this.scheduleRepository = scheduleRepository;
+        this.paymentRepository = paymentRepository;
         this.emailLogRepository = emailLogRepository;
         this.loanMapper = loanMapper;
         this.calculator = calculator;
@@ -51,15 +57,16 @@ public class LoanService {
     public LoanDetailResponse getAdminLoan(Long id) {
         Loan loan = loanRepository.findByIdWithCustomer(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Loan not found"));
-        return new LoanDetailResponse(loanMapper.toDto(loan, activeSchedule(id)), List.of());
+        return new LoanDetailResponse(loanMapper.toDto(loan, activeSchedule(id)), paymentsFor(id));
     }
 
     @Transactional
     public CreateLoanResponse createLoan(CreateLoanRequest req) {
-        if (req.name() == null || req.email() == null || req.date() == null
+        if (req.email() == null || req.date() == null
                 || req.original() == null || req.rate() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing required fields");
         }
+        String[] name = PersonName.require(req.firstName(), req.lastName(), req.name());
 
         String generatedPassword = "customer123";
         User customer = userRepository.findByEmailAndRole(req.email(), Role.customer).orElse(null);
@@ -77,14 +84,14 @@ public class LoanService {
             customer.setUsername(username);
             customer.setPassword(generatedPassword);
             customer.setRole(Role.customer);
-            customer.setName(req.name());
+            customer.setFullName(name[0], name[1]);
             customer.setEmail(req.email());
             customer.setPhone(req.phone() == null ? "" : req.phone());
             customer.setBankDetails("Not provided");
             customer = userRepository.save(customer);
             createdAccount = true;
         } else {
-            customer.setName(req.name());
+            customer.setFullName(name[0], name[1]);
             if (req.phone() != null) customer.setPhone(req.phone());
             customer = userRepository.save(customer);
         }
@@ -114,6 +121,7 @@ public class LoanService {
         if (!loanRepository.existsById(id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Loan not found");
         }
+        paymentRepository.deleteByLoanId(id);
         scheduleRepository.deleteByLoanId(id);
         loanRepository.deleteById(id);
     }
@@ -131,24 +139,96 @@ public class LoanService {
         Loan loan = loanRepository.findByIdAndCustomerId(id, customer.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Loan not found"));
         loan.setCustomer(customer);
-        return new LoanDetailResponse(loanMapper.toDto(loan, activeSchedule(id)), List.of());
+        return new LoanDetailResponse(loanMapper.toDto(loan, activeSchedule(id)), paymentsFor(id));
     }
 
     @Transactional
     public UserDto updateProfile(User customer, ProfileUpdateRequest req) {
-        if (req.name() == null || req.email() == null || req.name().isBlank() || req.email().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name and email required");
+        if (req.email() == null || req.email().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is required");
         }
-        customer.setName(req.name());
+        String[] name = PersonName.require(req.firstName(), req.lastName(), req.name());
+        customer.setFullName(name[0], name[1]);
         customer.setEmail(req.email());
         customer.setPhone(req.phone() == null ? "" : req.phone());
-        String bank = req.bankDetails() != null ? req.bankDetails() : req.bank();
-        if (bank != null) {
-            customer.setBankDetails(bank);
-        }
+        BankInfo.apply(
+                customer,
+                req.bankName(),
+                req.routingNumber(),
+                req.accountNumber(),
+                Boolean.TRUE.equals(req.clearBank()));
         User saved = userRepository.save(customer);
         emailService.sendProfileUpdated(saved);
         return AuthService.toDto(saved);
+    }
+
+    @Transactional
+    public UserDto changePassword(User customer, PasswordChangeRequest req) {
+        if (req.currentPassword() == null || req.currentPassword().isBlank()
+                || req.newPassword() == null || req.newPassword().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Current password and new password are required");
+        }
+        if (!customer.getPassword().equals(req.currentPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
+        }
+        if (req.newPassword().length() < 6) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "New password must be at least 6 characters");
+        }
+        if (req.newPassword().equals(req.currentPassword())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "New password must be different from the current password");
+        }
+        customer.setPassword(req.newPassword());
+        customer.setPasswordChanged(true);
+        User saved = userRepository.save(customer);
+        emailService.sendPasswordChanged(saved);
+        return AuthService.toDto(saved);
+    }
+
+    @Transactional
+    public PaymentResponse recordPayment(User customer, Long loanId, PaymentRequest req) {
+        Loan loan = loanRepository.findByIdAndCustomerId(loanId, customer.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Loan not found"));
+        loan.setCustomer(customer);
+
+        if (req.amount() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter an amount to pay");
+        }
+        BigDecimal amount = req.amount().setScale(2, RoundingMode.HALF_UP);
+        if (amount.compareTo(new BigDecimal("0.01")) < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Enter an amount of at least $0.01");
+        }
+        if (loan.getBalance().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This loan is already paid off");
+        }
+        if (amount.compareTo(loan.getBalance()) > 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Amount cannot be more than the remaining balance of $"
+                            + loan.getBalance().setScale(2, RoundingMode.HALF_UP));
+        }
+
+        BigDecimal newBalance = loan.getBalance().subtract(amount).setScale(2, RoundingMode.HALF_UP);
+        loan.setBalance(newBalance);
+        loan.setStatus(newBalance.compareTo(BigDecimal.ZERO) == 0 ? "paid" : "active");
+        loan = loanRepository.save(loan);
+
+        LocalDate today = LocalDate.now();
+        Payment payment = new Payment();
+        payment.setLoan(loan);
+        payment.setAmount(amount);
+        payment.setPaymentDate(today);
+        payment.setMethod("pay_now");
+        payment = paymentRepository.save(payment);
+
+        emailService.sendPaymentReceived(customer, loan, amount, today);
+        return new PaymentResponse(
+                new PaymentDto(payment.getId(), payment.getAmount(), payment.getPaymentDate(), payment.getMethod()),
+                loanMapper.toDto(loan, activeSchedule(loanId))
+        );
     }
 
     @Transactional
@@ -211,5 +291,11 @@ public class LoanService {
 
     private PaymentSchedule activeSchedule(Long loanId) {
         return scheduleRepository.findFirstByLoanIdAndActiveTrueOrderByIdDesc(loanId).orElse(null);
+    }
+
+    private List<PaymentDto> paymentsFor(Long loanId) {
+        return paymentRepository.findByLoanIdOrderByPaymentDateDescIdDesc(loanId).stream()
+                .map(p -> new PaymentDto(p.getId(), p.getAmount(), p.getPaymentDate(), p.getMethod()))
+                .toList();
     }
 }

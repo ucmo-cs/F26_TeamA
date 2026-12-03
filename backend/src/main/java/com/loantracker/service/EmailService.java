@@ -6,6 +6,8 @@ import com.loantracker.model.PaymentSchedule;
 import com.loantracker.model.User;
 import com.loantracker.repository.EmailLogRepository;
 import jakarta.mail.internet.MimeMessage;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import org.slf4j.Logger;
@@ -76,7 +78,7 @@ public class EmailService {
         String body = """
                 Hi %s,
 
-                A loan account has been created for you in Loan Repayment Tracker.
+                A loan account has been created for you in OweLess.
 
                 Login details:
                 Username: %s
@@ -96,7 +98,7 @@ public class EmailService {
                 loan.getRate().stripTrailingZeros().toPlainString(),
                 loan.getDateTaken().format(DATE_FMT)
         );
-        send(customer.getEmail(), "Your Loan Repayment Tracker account", body);
+        send(customer.getEmail(), "Your OweLess account", body);
     }
 
     public void sendScheduleConfirmation(User customer, Loan loan, PaymentSchedule schedule) {
@@ -117,7 +119,7 @@ public class EmailService {
                 schedule.getNextPaymentDate().format(DATE_FMT),
                 loan.getBalance().setScale(2)
         );
-        send(customer.getEmail(), "Payment schedule confirmed — Loan Repayment Tracker", body);
+        send(customer.getEmail(), "Payment schedule confirmed — OweLess", body);
     }
 
     public void sendProfileUpdated(User customer) {
@@ -135,6 +137,38 @@ public class EmailService {
                 customer.getPhone() == null || customer.getPhone().isBlank() ? "—" : customer.getPhone(),
                 customer.getBankDetails()
         );
-        send(customer.getEmail(), "Profile updated — Loan Repayment Tracker", body);
+        send(customer.getEmail(), "Profile updated — OweLess", body);
+    }
+
+    public void sendPasswordChanged(User customer) {
+        String body = """
+                Hi %s,
+
+                The password on your OweLess account was changed.
+                Use the new password the next time you sign in.
+
+                If you did not make this change, contact your lender.
+                """.formatted(customer.getName());
+        send(customer.getEmail(), "Password changed — OweLess", body);
+    }
+
+    public void sendPaymentReceived(User customer, Loan loan, BigDecimal amount, LocalDate date) {
+        String body = """
+                Hi %s,
+
+                We received your payment of $%s on %s.
+
+                Loan #%d
+                Updated balance: $%s
+
+                Thank you for your payment.
+                """.formatted(
+                customer.getName(),
+                amount.setScale(2),
+                date.format(DATE_FMT),
+                loan.getId(),
+                loan.getBalance().setScale(2)
+        );
+        send(customer.getEmail(), "Payment received — OweLess", body);
     }
 }

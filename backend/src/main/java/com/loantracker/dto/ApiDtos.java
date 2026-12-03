@@ -19,7 +19,13 @@ public final class ApiDtos {
             String name,
             String email,
             String phone,
-            String bankDetails
+            String bankDetails,
+            String firstName,
+            String lastName,
+            String bankName,
+            String routingNumber,
+            String accountNumber,
+            boolean passwordChanged
     ) {}
 
     public record LoginResponse(String token, UserDto user) {}
@@ -56,6 +62,8 @@ public final class ApiDtos {
 
     public record CreateLoanRequest(
             String name,
+            String firstName,
+            String lastName,
             String email,
             String phone,
             LocalDate date,
@@ -66,10 +74,27 @@ public final class ApiDtos {
 
     public record ProfileUpdateRequest(
             String name,
+            String firstName,
+            String lastName,
             String email,
             String phone,
             String bankDetails,
-            String bank
+            String bank,
+            String bankName,
+            String routingNumber,
+            String accountNumber,
+            Boolean clearBank
+    ) {}
+
+    public record PasswordChangeRequest(String currentPassword, String newPassword) {}
+
+    public record PaymentRequest(BigDecimal amount) {}
+
+    public record PaymentDto(
+            Long id,
+            BigDecimal amount,
+            LocalDate payment_date,
+            String method
     ) {}
 
     public record ScheduleRequest(
@@ -87,8 +112,9 @@ public final class ApiDtos {
     ) {}
 
     public record LoansResponse(List<LoanDto> loans) {}
-    public record LoanDetailResponse(LoanDto loan, List<Object> payments) {}
+    public record LoanDetailResponse(LoanDto loan, List<PaymentDto> payments) {}
     public record ScheduleResponse(ScheduleDto schedule, LoanDto loan) {}
+    public record PaymentResponse(PaymentDto payment, LoanDto loan) {}
     public record EmailsResponse(List<EmailDto> emails) {}
     public record UserResponse(UserDto user) {}
     public record ErrorResponse(String error) {}

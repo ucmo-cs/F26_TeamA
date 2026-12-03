@@ -37,6 +37,11 @@ public class CustomerController {
         return new UserResponse(loanService.updateProfile(current(request), body));
     }
 
+    @PutMapping("/password")
+    public UserResponse changePassword(@RequestBody PasswordChangeRequest body, HttpServletRequest request) {
+        return new UserResponse(loanService.changePassword(current(request), body));
+    }
+
     @PostMapping("/loans/{id}/schedule")
     @ResponseStatus(HttpStatus.CREATED)
     public ScheduleResponse schedule(
@@ -45,5 +50,15 @@ public class CustomerController {
             HttpServletRequest request
     ) {
         return loanService.schedulePayment(current(request), id, body);
+    }
+
+    @PostMapping("/loans/{id}/payments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PaymentResponse payNow(
+            @PathVariable Long id,
+            @RequestBody PaymentRequest body,
+            HttpServletRequest request
+    ) {
+        return loanService.recordPayment(current(request), id, body);
     }
 }

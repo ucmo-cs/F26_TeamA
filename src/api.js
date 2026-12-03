@@ -56,3 +56,32 @@ export function formatCurrency(n) {
     currency: 'USD',
   }).format(Number(n) || 0);
 }
+
+export function containsDigit(value) {
+  return /[0-9]/.test(value);
+}
+
+export function withoutDigits(value) {
+  return String(value ?? '').replace(/[0-9]/g, '');
+}
+
+export function digitsOnly(value, maxLength) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  return maxLength ? digits.slice(0, maxLength) : digits;
+}
+
+export function splitPersonName(person) {
+  if (!person) return { firstName: '', lastName: '' };
+  if (person.firstName || person.lastName) {
+    return {
+      firstName: person.firstName || '',
+      lastName: person.lastName || '',
+    };
+  }
+  const parts = String(person.name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length <= 1) return { firstName: parts[0] || '', lastName: '' };
+  return { firstName: parts[0], lastName: parts.slice(1).join(' ') };
+}

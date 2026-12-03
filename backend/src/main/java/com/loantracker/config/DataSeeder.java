@@ -27,13 +27,16 @@ public class DataSeeder implements CommandLineRunner {
             return;
         }
 
-        User admin = user("admin", "admin123", Role.admin, "Admin User", "admin@loantracker.local", "");
-        User collin = user("collin", "customer123", Role.customer, "Collin Raymond",
+        User admin = user("admin", "admin123", Role.admin, "Admin", "User", "admin@loantracker.local", "");
+        User collin = user("collin", "customer123", Role.customer, "Collin", "Raymond",
                 "collin@example.com", "555-122-0607");
-        collin.setBankDetails("Demo Bank — ending in 4726");
-        User tyreek = user("tyreek", "customer123", Role.customer, "Tyreek Hill",
+        collin.setBankName("Demo Bank");
+        collin.setRoutingNumber("021000021");
+        collin.setAccountNumber("12344726");
+        collin.setBankDetails("Demo Bank — routing 021000021 — account ending in 4726");
+        User tyreek = user("tyreek", "customer123", Role.customer, "Tyreek", "Hill",
                 "tyreek@example.com", "555-224-0706");
-        User patrick = user("patrick", "customer123", Role.customer, "Patrick Mahomes",
+        User patrick = user("patrick", "customer123", Role.customer, "Patrick", "Mahomes",
                 "patrick@example.com", "555-333-0708");
 
         admin = userRepository.save(admin);
@@ -52,12 +55,13 @@ public class DataSeeder implements CommandLineRunner {
         System.out.println("Seeded demo users and loans (admin/admin123, customers/customer123).");
     }
 
-    private static User user(String username, String password, Role role, String name, String email, String phone) {
+    private static User user(String username, String password, Role role, String first, String last,
+                             String email, String phone) {
         User u = new User();
         u.setUsername(username);
         u.setPassword(password);
         u.setRole(role);
-        u.setName(name);
+        u.setFullName(first, last);
         u.setEmail(email);
         u.setPhone(phone);
         return u;
