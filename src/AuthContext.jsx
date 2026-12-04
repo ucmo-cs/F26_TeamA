@@ -14,9 +14,14 @@ export function AuthProvider({ children }) {
           method: 'POST',
           body: JSON.stringify({ username, password, role }),
         });
+        if (data.twoFactorRequired) return data;
         setSession(data.token, data.user);
         setUser(data.user);
-        return data.user;
+        return data;
+      },
+      completeLogin(token, user) {
+        setSession(token, user);
+        setUser(user);
       },
       logout() {
         clearSession();

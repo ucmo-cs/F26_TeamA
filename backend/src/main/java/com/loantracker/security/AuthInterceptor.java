@@ -36,7 +36,10 @@ public class AuthInterceptor implements HandlerInterceptor {
         }
 
         String path = request.getRequestURI();
-        if (path.startsWith("/api/auth/login") || path.startsWith("/api/health") || path.startsWith("/h2-console")) {
+        if (path.startsWith("/api/auth/login")
+                || path.startsWith("/api/auth/2fa")
+                || path.startsWith("/api/health")
+                || path.startsWith("/h2-console")) {
             return true;
         }
 
@@ -52,7 +55,12 @@ public class AuthInterceptor implements HandlerInterceptor {
 
         try {
             String token = header.substring(7);
-            Long userId = jwtService.userId(token);
+            var claims = jwtService.parse(token);
+            if ("2fa".equals(claims.get("purpose", String.class))) {
+                writeError(response, HttpStatus.UNAUTHORIZED, "Invalid token");
+                return false;
+            }
+            Long userId = Long.valueOf(claims.getSubject());
             User user = userRepository.findById(userId).orElse(null);
             if (user == null) {
                 writeError(response, HttpStatus.UNAUTHORIZED, "User not found");

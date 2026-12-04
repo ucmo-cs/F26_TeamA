@@ -1,6 +1,7 @@
 package com.loantracker.model;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
@@ -51,6 +52,35 @@ public class User {
     @Column(name = "password_changed")
     private Boolean passwordChanged = false;
 
+    /** Base32 secret for an authenticator app. Unused until {@code totpEnabled} is true. */
+    @Column(name = "totp_secret", length = 64)
+    private String totpSecret;
+
+    @Column(name = "totp_enabled")
+    private Boolean totpEnabled = false;
+
+    @Column(name = "email_2fa_enabled")
+    private Boolean emailTwoFactorEnabled = false;
+
+    @Column(name = "email_otp_hash", length = 64)
+    private String emailOtpHash;
+
+    @Column(name = "email_otp_expires")
+    private LocalDateTime emailOtpExpires;
+
+    @Column(name = "email_otp_sent_at")
+    private LocalDateTime emailOtpSentAt;
+
+    @Column(name = "email_otp_attempts")
+    private Integer emailOtpAttempts = 0;
+
+    @Column(name = "email_otp_delivered")
+    private Boolean emailOtpDelivered = false;
+
+    /** Comma-separated SHA-256 hashes of unused backup codes. */
+    @Column(name = "backup_codes", length = 1024)
+    private String backupCodes;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -98,4 +128,45 @@ public class User {
 
     public boolean isPasswordChanged() { return Boolean.TRUE.equals(passwordChanged); }
     public void setPasswordChanged(boolean passwordChanged) { this.passwordChanged = passwordChanged; }
+
+    public String getTotpSecret() { return totpSecret; }
+    public void setTotpSecret(String totpSecret) { this.totpSecret = totpSecret; }
+
+    public boolean isTotpEnabled() { return Boolean.TRUE.equals(totpEnabled); }
+    public void setTotpEnabled(boolean totpEnabled) { this.totpEnabled = totpEnabled; }
+
+    public boolean isTotpPending() {
+        return totpSecret != null && !totpSecret.isBlank() && !isTotpEnabled();
+    }
+
+    public boolean isEmailTwoFactorEnabled() { return Boolean.TRUE.equals(emailTwoFactorEnabled); }
+    public void setEmailTwoFactorEnabled(boolean emailTwoFactorEnabled) {
+        this.emailTwoFactorEnabled = emailTwoFactorEnabled;
+    }
+
+    public boolean requiresTwoFactor() {
+        return isTotpEnabled() || isEmailTwoFactorEnabled();
+    }
+
+    public String getEmailOtpHash() { return emailOtpHash; }
+    public void setEmailOtpHash(String emailOtpHash) { this.emailOtpHash = emailOtpHash; }
+
+    public LocalDateTime getEmailOtpExpires() { return emailOtpExpires; }
+    public void setEmailOtpExpires(LocalDateTime emailOtpExpires) {
+        this.emailOtpExpires = emailOtpExpires;
+    }
+
+    public LocalDateTime getEmailOtpSentAt() { return emailOtpSentAt; }
+    public void setEmailOtpSentAt(LocalDateTime emailOtpSentAt) {
+        this.emailOtpSentAt = emailOtpSentAt;
+    }
+
+    public int getEmailOtpAttempts() { return emailOtpAttempts == null ? 0 : emailOtpAttempts; }
+    public void setEmailOtpAttempts(int emailOtpAttempts) { this.emailOtpAttempts = emailOtpAttempts; }
+
+    public boolean isEmailOtpDelivered() { return Boolean.TRUE.equals(emailOtpDelivered); }
+    public void setEmailOtpDelivered(boolean emailOtpDelivered) { this.emailOtpDelivered = emailOtpDelivered; }
+
+    public String getBackupCodes() { return backupCodes; }
+    public void setBackupCodes(String backupCodes) { this.backupCodes = backupCodes; }
 }

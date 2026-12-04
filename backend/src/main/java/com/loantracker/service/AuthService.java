@@ -1,5 +1,6 @@
 package com.loantracker.service;
 
+import com.loantracker.dto.ApiDtos.EmailCodeResponse;
 import com.loantracker.dto.ApiDtos.LoginRequest;
 import com.loantracker.dto.ApiDtos.LoginResponse;
 import com.loantracker.dto.ApiDtos.UserDto;
@@ -7,6 +8,7 @@ import com.loantracker.model.Role;
 import com.loantracker.model.User;
 import com.loantracker.repository.UserRepository;
 import com.loantracker.security.JwtService;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -16,10 +18,12 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final JwtService jwtService;
+    private final TwoFactorService twoFactorService;
 
-    public AuthService(UserRepository userRepository, JwtService jwtService) {
+    public AuthService(UserRepository userRepository, JwtService jwtService, TwoFactorService twoFactorService) {
         this.userRepository = userRepository;
         this.jwtService = jwtService;
+        this.twoFactorService = twoFactorService;
     }
 
     public LoginResponse login(LoginRequest request) {
@@ -47,7 +51,33 @@ public class AuthService {
             }
         }
 
-        return new LoginResponse(jwtService.createToken(user), toDto(user));
+        if (user.getRole() == Role.customer && user.requiresTwoFactor()) {
+            List<String> methods = twoFactorService.methods(user);
+            boolean emailSent = false;
+            boolean emailDelivered = false;
+            if (methods.size() == 1 && methods.contains("email")) {
+                emailDelivered = twoFactorService.issueEmailCodeForLogin(user);
+                emailSent = true;
+            }
+            return LoginResponse.challenge(
+                    jwtService.createChallengeToken(user),
+                    methods,
+                    TwoFactorService.maskEmail(user.getEmail()),
+                    emailSent,
+                    emailDelivered
+            );
+        }
+
+        return LoginResponse.authenticated(jwtService.createToken(user), toDto(user));
+    }
+
+    public LoginResponse verifySecondFactor(String challengeToken, String code) {
+        User user = twoFactorService.verifyChallenge(challengeToken, code);
+        return LoginResponse.authenticated(jwtService.createToken(user), toDto(user));
+    }
+
+    public EmailCodeResponse sendSecondFactorEmail(String challengeToken) {
+        return twoFactorService.sendEmailForChallenge(challengeToken);
     }
 
     public static UserDto toDto(User user) {
@@ -64,7 +94,10 @@ public class AuthService {
                 user.getBankName(),
                 user.getRoutingNumber(),
                 user.getAccountNumber(),
-                user.isPasswordChanged()
+                user.isPasswordChanged(),
+                user.isTotpEnabled(),
+                user.isEmailTwoFactorEnabled(),
+                user.isTotpPending()
         );
     }
 }

@@ -25,10 +25,53 @@ public final class ApiDtos {
             String bankName,
             String routingNumber,
             String accountNumber,
-            boolean passwordChanged
+            boolean passwordChanged,
+            boolean totpEnabled,
+            boolean emailTwoFactorEnabled,
+            boolean totpPending
     ) {}
 
-    public record LoginResponse(String token, UserDto user) {}
+    public record LoginResponse(
+            String token,
+            UserDto user,
+            boolean twoFactorRequired,
+            String challengeToken,
+            List<String> methods,
+            String emailHint,
+            boolean emailSent,
+            boolean emailDelivered
+    ) {
+        public static LoginResponse authenticated(String token, UserDto user) {
+            return new LoginResponse(token, user, false, null, List.of(), null, false, false);
+        }
+
+        public static LoginResponse challenge(
+                String challengeToken,
+                List<String> methods,
+                String emailHint,
+                boolean emailSent,
+                boolean emailDelivered
+        ) {
+            return new LoginResponse(
+                    null, null, true, challengeToken, methods, emailHint, emailSent, emailDelivered);
+        }
+    }
+
+    public record TwoFactorVerifyRequest(String challengeToken, String code) {}
+
+    public record TwoFactorChallengeRequest(String challengeToken) {}
+
+    public record EmailCodeResponse(boolean ok, String emailHint, boolean mailed) {}
+
+    public record TwoFactorSetupResponse(String secret, String otpauthUrl) {}
+
+    public record TwoFactorConfirmRequest(String code) {}
+
+    public record TwoFactorConfirmResponse(UserDto user, List<String> backupCodes) {}
+
+    public record TwoFactorEmailRequest(String password, Boolean enabled) {}
+
+    public record TwoFactorDisableRequest(String password, String code) {}
 
     public record ScheduleDto(
             Long id,

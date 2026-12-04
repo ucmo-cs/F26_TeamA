@@ -3,6 +3,7 @@ import { useLocation } from 'react-router';
 import { useAuth } from '../../AuthContext';
 import { api, containsDigit, digitsOnly, splitPersonName, withoutDigits } from '../../api';
 import { useLanguage } from '../../i18n/LanguageContext';
+import TwoFactorSettings from './TwoFactorSettings';
 
 export default function CustomerProfile() {
   const { user, updateUser } = useAuth();
@@ -317,6 +318,8 @@ export default function CustomerProfile() {
           {passwordError}
         </p>
       )}
+
+      <TwoFactorSettings />
     </section>
   );
 }

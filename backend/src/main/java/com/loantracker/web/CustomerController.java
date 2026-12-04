@@ -3,8 +3,11 @@ package com.loantracker.web;
 import com.loantracker.dto.ApiDtos.*;
 import com.loantracker.model.User;
 import com.loantracker.security.AuthInterceptor;
+import com.loantracker.service.AuthService;
 import com.loantracker.service.LoanService;
+import com.loantracker.service.TwoFactorService;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,9 +16,11 @@ import org.springframework.web.bind.annotation.*;
 public class CustomerController {
 
     private final LoanService loanService;
+    private final TwoFactorService twoFactorService;
 
-    public CustomerController(LoanService loanService) {
+    public CustomerController(LoanService loanService, TwoFactorService twoFactorService) {
         this.loanService = loanService;
+        this.twoFactorService = twoFactorService;
     }
 
     private User current(HttpServletRequest request) {
@@ -40,6 +45,41 @@ public class CustomerController {
     @PutMapping("/password")
     public UserResponse changePassword(@RequestBody PasswordChangeRequest body, HttpServletRequest request) {
         return new UserResponse(loanService.changePassword(current(request), body));
+    }
+
+    @PostMapping("/2fa/setup")
+    public TwoFactorSetupResponse beginTwoFactor(HttpServletRequest request) {
+        return twoFactorService.beginTotpSetup(current(request));
+    }
+
+    @DeleteMapping("/2fa/setup")
+    public OkResponse cancelTwoFactor(HttpServletRequest request) {
+        twoFactorService.cancelTotpSetup(current(request));
+        return new OkResponse(true);
+    }
+
+    @PostMapping("/2fa/confirm")
+    public TwoFactorConfirmResponse confirmTwoFactor(
+            @RequestBody TwoFactorConfirmRequest body,
+            HttpServletRequest request
+    ) {
+        User user = current(request);
+        List<String> backupCodes = twoFactorService.confirmTotp(user, body.code());
+        return new TwoFactorConfirmResponse(AuthService.toDto(user), backupCodes);
+    }
+
+    @PostMapping("/2fa/disable")
+    public UserResponse disableTwoFactor(@RequestBody TwoFactorDisableRequest body, HttpServletRequest request) {
+        User user = current(request);
+        twoFactorService.disableTotp(user, body.password(), body.code());
+        return new UserResponse(AuthService.toDto(user));
+    }
+
+    @PutMapping("/2fa/email")
+    public UserResponse emailTwoFactor(@RequestBody TwoFactorEmailRequest body, HttpServletRequest request) {
+        User user = current(request);
+        twoFactorService.setEmailEnabled(user, body.password(), Boolean.TRUE.equals(body.enabled()));
+        return new UserResponse(AuthService.toDto(user));
     }
 
     @PostMapping("/loans/{id}/schedule")

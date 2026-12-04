@@ -140,6 +140,20 @@ public class EmailService {
         send(customer.getEmail(), "Profile updated — OweLess", body);
     }
 
+    /** @return true when SMTP accepted the message */
+    public boolean sendSignInCode(User customer, String code) {
+        String body = """
+                Hi %s,
+
+                Your OweLess sign-in code is %s.
+
+                It expires in 10 minutes. If you did not try to sign in, you can ignore this email.
+                """.formatted(customer.getName(), code);
+        EmailLog entry = send(customer.getEmail(), "Your OweLess sign-in code", body);
+        String logged = entry.getBody() == null ? "" : entry.getBody();
+        return logged.contains("[SMTP: sent successfully]");
+    }
+
     public void sendPasswordChanged(User customer) {
         String body = """
                 Hi %s,

@@ -7,6 +7,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -33,6 +34,20 @@ public class JwtService {
                 .claim("username", user.getUsername())
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expirationMs))
+                .signWith(key)
+                .compact();
+    }
+
+    /** Short-lived token that only proves the password step succeeded. It cannot call other APIs. */
+    public String createChallengeToken(User user) {
+        Date now = new Date();
+        return Jwts.builder()
+                .subject(String.valueOf(user.getId()))
+                .claim("purpose", "2fa")
+                .claim("username", user.getUsername())
+                .id(UUID.randomUUID().toString())
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + 5 * 60 * 1000L))
                 .signWith(key)
                 .compact();
     }

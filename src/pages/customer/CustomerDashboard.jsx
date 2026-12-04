@@ -44,6 +44,16 @@ export default function CustomerDashboard() {
         </div>
       )}
 
+      {!user.totpEnabled && !user.emailTwoFactorEnabled && (
+        <div className="password-warning" role="status">
+          <strong>{t('twoFactorPromptTitle')}</strong>
+          <p>{t('twoFactorPromptBody')}</p>
+          <Link className="btn primary" to="/customer/profile#two-factor">
+            {t('setUpTwoFactor')}
+          </Link>
+        </div>
+      )}
+
       <div className="page-header">
         <div>
           <p className="eyebrow">{t('welcomeBack')}</p>
